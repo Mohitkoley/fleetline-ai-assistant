@@ -1,0 +1,36 @@
+name: Materialize Fleetline source (one-time)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import-source:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout this private repo
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Import source already stored in the repo
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -e web ] || [ -e ios ]; then
+            echo 'Source already exists; refusing to overwrite.'
+            exit 0
+          fi
+          unzip -q AI-Fleet-Assistant-Cloud-CI.zip -d "$RUNNER_TEMP/fleetline"
+          src="$RUNNER_TEMP/fleetline/AI-Fleet-Assistant"
+          test -f "$src/web/package.json"
+          test -f "$src/ios/project.yml"
+          cp -R "$src/web" "$src/ios" "$src/THIRD_PARTY_NOTICES" "$src/evidence" .
+          cp "$src/.gitignore" "$src/README.md" .
+          rm -rf web/dist web/node_modules
+          mkdir -p web/public/licenses
+          cp -R THIRD_PARTY_NOTICES/. web/public/licenses/
+          printf '%s\n' '{"framework":"vite","installCommand":"npm ci","buildCommand":"npm run build","outputDirectory":"dist"}' > web/vercel.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add web ios THIRD_PARTY_NOTICES evidence .gitignore README.md
+          git commit -m 'Import AI-assisted Fleetline source for Git-based deployments'
+          git push origin HEAD:main
