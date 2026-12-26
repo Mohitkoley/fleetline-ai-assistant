@@ -1,0 +1,5 @@
+[
+  {"id":"FL-2041","origin":"Harbour Terminal","destination":"Cedar Business Park","status":"En route","etaMinutes":18,"distanceKm":8.4,"note":"Last checkpoint: Harbour Bridge. Traffic is normal."},
+  {"id":"FL-2042","origin":"North Station","destination":"Maple Airport","status":"Delayed","etaMinutes":35,"distanceKm":22.1,"note":"Road diversion near Maple Junction. ETA includes a 12-minute delay."},
+  {"id":"FL-2043","origin":"Oak Plaza","destination":"West Depot","status":"Completed","etaMinutes":0,"distanceKm":0,"note":"Arrived at the destination. Trip completed."}
+]

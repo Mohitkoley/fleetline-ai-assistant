@@ -1,0 +1,55 @@
+import { StrictMode, useState } from "react";
+import type { FormEvent } from "react";
+import { createRoot } from "react-dom/client";
+import { AiConnect } from "@tensorpass/aiconnect";
+import { AiConnectProvider, useAiConnect, useAiChat } from "@tensorpass/aiconnect-react";
+import "@tensorpass/aiconnect-react/styles.css";
+import { TRIPS, selectedTrip, fleetTools, type Trip } from "./fleet";
+import "./styles.css";
+
+const siteKey = import.meta.env.VITE_TENSORPASS_SITE_KEY?.trim();
+const client = new AiConnect({ ...(siteKey ? {siteKey} : {}), signInCallback: "/callback.html" });
+const SYSTEM = "You are Fleetline, a fictional fleet operations assistant. For every trip-specific question call get_trip_status for the relevant trip ID first. Answer only from the returned data. State that the data are fictional snapshots, never live. If a trip is not found, ask for its ID. Never suggest you can modify a trip or contact a driver. Keep answers concise.";
+function Status({ trip }: {trip: Trip}) {
+  return <span className={"status " + (trip.status === "Delayed" ? "delayed" : trip.status === "Completed" ? "completed" : "moving")}><i/>{trip.status}</span>;
+}
+function App() {
+  const [trip, setTrip] = useState(() => selectedTrip(new URL(window.location.href)));
+  const [question, setQuestion] = useState("");
+  const { state, openPicker, client: ai } = useAiConnect();
+  const { turns, send, busy, error, connected } = useAiChat({ system: SYSTEM, tools: fleetTools });
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const q = question.trim();
+    if (!q || busy || !connected) return;
+    setQuestion("");
+    void send(`Selected trip: ${trip.id}. ${q}`);
+  };
+  function pick(t: Trip) {
+    setTrip(t);
+    const url = new URL(window.location.href);
+    url.searchParams.set("trip", t.id);
+    window.history.replaceState(null, "", url);
+  }
+  return <div className="shell">
+    <header><div className="brand"><div className="mark">↗</div><div>fleetline<span>OPERATIONS LAB</span></div></div><div className="preview-tag"><span/> DEMO SNAPSHOT</div></header>
+    <main>
+      <section className="intro"><div className="eyebrow">01 / FLEET OVERVIEW</div><h1>Every mile,<br/><em>in context.</em></h1><p>Explore fictional trips, check their latest status, and ask your own AI for a clear explanation.</p></section>
+      <div className="metrics"><div><span>TRIPS</span><b>03</b></div><div><span>IN TRANSIT</span><b>01</b></div><div><span>NEEDS REVIEW</span><b className="amber">01</b></div></div>
+      <div className="layout">
+      <section className="panel trips"><div className="section-title"><h2>Trip manifest</h2><span>3 records</span></div><div className="trip-list">{TRIPS.map(t=><button type="button" key={t.id} className={"trip "+(t.id===trip.id?"selected":"")} aria-pressed={t.id===trip.id} onClick={()=>pick(t)}><div className="trip-top"><strong>{t.id}</strong><Status trip={t}/></div><div className="route">{t.origin} <span>→</span> {t.destination}</div><div className="trip-bottom">{t.etaMinutes ? `${t.etaMinutes} min ETA` : "Arrived"} <span>›</span></div></button>)}</div></section>
+      <section className="panel detail"><div className="section-title"><h2>{trip.id} snapshot</h2><Status trip={trip}/></div><div className="route-track"><span>{trip.origin}</span><div className="line"><i/> <i/></div><span>{trip.destination}</span></div><div className="metrics mini"><div><span>REMAINING</span><b>{trip.etaMinutes}<small> min</small></b></div><div><span>DISTANCE</span><b>{trip.distanceKm}<small> km</small></b></div></div><div className="note"><strong>Latest checkpoint</strong><p>{trip.note}</p></div><p className="muted">Static demo data • no location or personal information</p></section>
+      </div>
+      <section className="panel assistant"><div className="section-title"><div><div className="eyebrow">02 / AI CONNECT</div><h2>Ask about a trip</h2></div><span className="ai-tag">✦ YOUR AI</span></div>
+      <p className="muted">Powered by TensorPass AI Connect. Your chosen AI provider supplies the answer; the app exposes one read-only tool.</p>
+      {state.status==="connected" ? <div className="connect"><span>Connected: {state.providerName}{state.model ? ` · ${state.model}` : ""}</span><button className="secondary" onClick={()=>ai.disconnect()}>Disconnect</button></div> : <div className="connection-card"><div><strong>Connect your AI</strong><p>Open your AI Wallet or the available sign-in option to enable chat.</p></div><button className="primary" onClick={openPicker}>Connect AI ↗</button></div>}
+      {!siteKey && <p className="muted config">Local wallet mode. A registered site key is needed for hosted TensorPass sign-in and free answers.</p>}
+      <div className="questions">{["What is the ETA?", "Why is this trip delayed?", "Summarize the latest checkpoint."].map(q=><button key={q} className="chip" onClick={()=>setQuestion(q)}>{q}</button>)}</div>
+      <div className="chat" aria-live="polite">{turns.map((t,i)=><article className="turn" key={i}><div className="question">{t.question}</div>{t.tools.map(({call,result})=><details key={call.id}><summary>Tool: {call.name}</summary><pre>{JSON.stringify(call.arguments,null,2)}{"\n"}{result??"Waiting…"}</pre></details>)}<p>{t.answer || (busy && i===turns.length-1 ? "Thinking…" : "")}</p></article>)}</div>
+      {error && <p className="error" role="alert">{error}</p>}
+      <form onSubmit={submit}><label htmlFor="question">Ask about {trip.id}</label><div className="composer"><input id="question" value={question} onChange={e=>setQuestion(e.target.value)} placeholder="e.g. What is the latest ETA?" maxLength={500}/><button className="primary" type="submit" disabled={!connected||busy||!question.trim()}>{busy?"Working…":"Ask ↗"}</button></div></form></section>
+      <footer>FLEETLINE · Independent demonstration · No production data · No affiliation with TensorPass</footer>
+    </main>
+  </div>
+}
+createRoot(document.getElementById("root")!).render(<StrictMode><AiConnectProvider client={client}><App/></AiConnectProvider></StrictMode>);

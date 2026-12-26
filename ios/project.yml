@@ -1,0 +1,51 @@
+name: FleetAssistant
+options:
+  bundleIdPrefix: com.example.fleetline
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  FleetAssistant:
+    type: application
+    platform: iOS
+    sources:
+      - FleetAssistant
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.fleetline.assistant
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Fleetline
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+  FleetAssistantTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [FleetAssistantTests]
+    dependencies:
+      - target: FleetAssistant
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+  FleetAssistantUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [FleetAssistantUITests]
+    dependencies:
+      - target: FleetAssistant
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: FleetAssistant
+schemes:
+  FleetAssistant:
+    build:
+      targets:
+        FleetAssistant: all
+    test:
+      targets:
+        - FleetAssistantTests
+        - FleetAssistantUITests

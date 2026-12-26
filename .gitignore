@@ -1,0 +1,10 @@
+web/node_modules/
+web/dist/
+web/.env
+web/.env.local
+*.xcuserstate
+xcuserdata/
+DerivedData/
+.DS_Store
+ios/artifacts/
+ios/FleetAssistant.xcodeproj/
