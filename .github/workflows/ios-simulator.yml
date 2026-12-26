@@ -1,0 +1,39 @@
+name: Fleetline iOS simulator
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fleetline-ios-simulator
+  cancel-in-progress: false
+jobs:
+  simulator:
+    runs-on: macos-15
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    steps:
+      - name: Check out source package
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Extract project
+        run: unzip -q AI-Fleet-Assistant-Cloud-CI.zip
+      - name: Verify Xcode and install XcodeGen
+        run: |
+          xcodebuild -version
+          if ! command -v xcodegen >/dev/null; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+      - name: Build, test and capture native screenshot
+        run: bash AI-Fleet-Assistant/ios/scripts/test_on_macos.sh
+      - name: Upload Xcode test report and simulator build
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: fleetline-ios-simulator
+          path: AI-Fleet-Assistant/ios/artifacts/
+          if-no-files-found: warn
+          retention-days: 7
