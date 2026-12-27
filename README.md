@@ -7,10 +7,10 @@ An independent, AI-assisted demonstration connecting native SwiftUI fleet operat
 ## Architecture
 
 - **iOS:** SwiftUI navigation, local bundled JSON, loading/error/retry, trip detail, and configurable HTTPS browser handoff. No provider credentials or personal data in the native app. Open the link in Safari or a browser that supports AI Wallet; the project does not assume Safari extensions run inside WKWebView.
-- **Web:** Vite + React, AiConnectProvider and useAiChat, one read-only get_trip_status(tripId) ToolSource, schema validation, connected/disconnected guards and streaming tool trace. The app never updates trips or contacts a driver.
+- **Web:** Vite + React, AiConnectProvider and useAiChat, one read-only get_trip_status(tripId) ToolSource, schema validation, answering-state guard supporting eligible guest and connected sessions and streaming tool trace. The app never updates trips or contacts a driver.
 - **Data:** Three fictional trip snapshots shared between iOS and the browser. The AI should cite the snapshot, not invent live tracking data.
 
-## Verified results (December 26, 2026)
+## Verified results (December 26–27, 2026)
 
 | Check | Result |
 | --- | --- |
@@ -21,7 +21,8 @@ An independent, AI-assisted demonstration connecting native SwiftUI fleet operat
 | Native XCTest | 3 unit + 1 UI test passed, zero failures |
 | Production HTTPS / deep-link | Verified |
 | GitHub → Vercel continuous deployment | [Ready from commit a5b045f](https://vercel.com/mohit-koleys-projects/fleetline-ai-assistant/DXe7ixHX6g71YaEm4Eigrmf5zkfg) |
-| Authenticated model reply and physical iPhone Safari | Pending; requires authorized AI Wallet or sign-in |
+| Real AI Connect reply in iPhone Safari | Passed (Dec 27): `get_trip_status` called for FL-2042; model returned 35-minute ETA, 12-minute road-diversion delay and 22.1 km remaining, labeled fictional. |
+| Native app on physical iPhone | Not yet tested; native verification is simulator-only. |
 
 The native simulator artifact and Xcode result bundle are available in the linked CI run (artifact retention applies). The screenshots in the repository evidence directory show the original React smoke test, not the iOS UI.
 
@@ -52,13 +53,13 @@ Choose an iOS simulator. For a physical iPhone, configure your own signing team 
 - The actual source is tracked in web/ and ios/. The ZIP is an archival initial package, not the current source of truth.
 - Push web changes to main to deploy to Vercel automatically. The existing project uses the web root, Vite preset, npm ci, npm run build, and dist output folder. Its public URL remains unchanged.
 - Run the Fleetline iOS simulator workflow manually from GitHub Actions; it uses versioned source, a real macOS runner, and no device signing. Check remaining included compute before rerunning; it is capped at 20 minutes.
-- To enable hosted TensorPass sign-in/free answers, register a public TensorPass site key for the deployed domain per the [official site-key docs](https://tensorpass.app/docs/quickstart/site-key). Set VITE_TENSORPASS_SITE_KEY in the Vercel project's environment; redeploy. Do not put provider secrets in Vite variables. The existing wallet picker is usable with supported browsers/providers; a real authenticated answer is not yet verified.
+- Hosted TensorPass sign-in and eligible free answers are enabled with a registered, public site key in `web/.env.production` (see the [official site-key docs](https://tensorpass.app/docs/quickstart/site-key)). No provider secrets belong in Vite variables. Visitors can use eligible free answers or their own connected provider.
 
 ## Acceptance checklist
 
 1. Select FL-2042, verify delayed status and 35-minute ETA, then open the configured HTTPS page.
-2. Connect your own AI account and ask why the trip is delayed. Inspect the actual get_trip_status trace and compare its fictional road-diversion snapshot. Reconnect and test an unknown ID, offline and browser return.
-3. Review Dynamic Type, VoiceOver, rotation, and real Safari/device behavior before claiming they were tested.
+2. Use eligible free AI or connect your own AI account, then ask why the trip is delayed. Inspect the actual get_trip_status trace and compare its fictional road-diversion snapshot. Reconnect and test an unknown ID, offline and browser return.
+3. Still to test: native app on a physical iPhone, Dynamic Type, VoiceOver, rotation, browser return and offline/connection recovery.
 
 ## Disclosure
 
